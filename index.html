@@ -575,7 +575,7 @@
         </div>
       </div>
     </div>
-    <div class="modal-foot"><button class="btn" id="btnResetOverride">重置为通用</button><button class="btn" data-close="editModal">取消</button><button class="btn btn-primary" id="btnSaveOverride">确认</button></div>
+    <div class="modal-foot"><button class="btn" data-close="editModal">取消</button><button class="btn btn-primary" id="btnSaveOverride">确认</button></div>
   </div>
 </div>
 
@@ -958,7 +958,6 @@
     if(!custom)delete state.overrides[id];else state.overrides[id]=o;
     closeOverlay('editModal');renderCustomRows();toast('已保存「'+(GROUPS.filter(function(g){return g.id===id})[0].label)+'」的自定义规则（未提交）');
   });
-  $('#btnResetOverride').addEventListener('click',function(){delete state.overrides[state.editing];closeOverlay('editModal');renderCustomRows();toast('已重置为通用规则')});
 
   $('#btnCancel').addEventListener('click',function(){toast('已放弃本次未保存的修改（原型演示）')});
   $('#btnSave').addEventListener('click',function(){
