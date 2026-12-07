@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自动栏目规则配置 · 自动化提效二期</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --surface:#ffffff; --surface-2:#f7f9fc;
+    --line:#e5e9f0; --line-strong:#d4dae3;
+    --text:#1d2129; --text-2:#4e5969; --muted:#86909c;
+    --primary:#2f6fed; --primary-weak:#eaf1ff; --primary-deep:#1d4fd7;
+    --success:#00a870; --success-weak:#e8fff5;
+    --warn:#d97706; --warn-weak:#fff7e6;
+    --danger:#e54545; --danger-weak:#fff0f0;
+    --shadow:0 1px 2px rgba(29,33,41,.04),0 6px 18px rgba(29,33,41,.035);
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",Arial,sans-serif;
+    font-size:13px; line-height:1.6; -webkit-font-smoothing:antialiased;
+  }
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{
+    outline:2px solid var(--primary); outline-offset:2px;
+  }
+  .app{display:grid;grid-template-columns:214px minmax(0,1fr);min-height:100dvh}
+
+  /* ---------- sidebar ---------- */
+  .sidebar{
+    background:#121a2a;color:#c6cede;display:flex;flex-direction:column;
+    position:sticky;top:0;height:100dvh;z-index:30;
+  }
+  .brand{display:flex;align-items:center;gap:10px;padding:20px 18px 18px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .brand-mark{width:30px;height:30px;border-radius:8px;background:var(--primary);display:grid;place-items:center;flex:none}
+  .brand-mark svg{width:17px;height:17px}
+  .brand-name{font-size:14px;font-weight:650;color:#fff;letter-spacing:.2px}
+  .brand-sub{font-size:10px;color:#7f8aa3;letter-spacing:.4px}
+  .nav{padding:14px 10px;overflow:auto;flex:1}
+  .nav-group{font-size:10px;color:#6d7890;letter-spacing:1px;padding:12px 10px 6px}
+  .nav-item{
+    display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;
+    color:#aab4c8;padding:9px 10px;border-radius:7px;text-align:left;margin-bottom:2px;
+    transition:background .16s,color .16s;
+  }
+  .nav-item svg{width:16px;height:16px;flex:none}
+  .nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+  .nav-item.active{background:var(--primary);color:#fff;font-weight:600}
+  .nav-badge{margin-left:auto;font-size:10px;background:rgba(255,255,255,.14);padding:1px 6px;border-radius:9px}
+  .nav-foot{padding:14px 18px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#6d7890}
+
+  /* ---------- topbar ---------- */
+  .main-wrap{min-width:0;display:flex;flex-direction:column}
+  .topbar{
+    height:56px;background:var(--surface);border-bottom:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;padding:0 26px;
+    position:sticky;top:0;z-index:20;
+  }
+  .crumb{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+  .crumb b{color:var(--text-2);font-weight:500}
+  .top-actions{display:flex;align-items:center;gap:16px}
+  .top-link{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--text-2);padding:4px}
+  .top-link:hover{color:var(--primary)}
+  .top-link svg{width:15px;height:15px}
+  .avatar{width:28px;height:28px;border-radius:50%;background:#dbe6ff;color:var(--primary-deep);display:grid;place-items:center;font-size:11px;font-weight:700}
+
+  /* ---------- content ---------- */
+  .content{padding:24px 26px 100px;max-width:1500px;width:100%;margin:0 auto}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:18px;flex-wrap:wrap}
+  .page-title{font-size:22px;font-weight:700;letter-spacing:-.3px;margin:0 0 4px}
+  .page-desc{color:var(--muted);margin:0;font-size:12px}
+  .head-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;
+    padding:0 13px;border-radius:7px;border:1px solid var(--line-strong);background:#fff;
+    color:var(--text-2);font-size:12px;font-weight:500;white-space:nowrap;
+    transition:background .15s,border-color .15s,transform .12s;
+  }
+  .btn:hover{background:var(--surface-2);border-color:#b9c3d1}
+  .btn:active{transform:scale(.98)}
+  .btn svg{width:14px;height:14px}
+  .btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+  .btn-primary:hover{background:var(--primary-deep);border-color:var(--primary-deep)}
+  .btn-text{border-color:transparent;background:transparent;color:var(--primary)}
+  .btn-text:hover{background:var(--primary-weak);border-color:transparent}
+  .btn-sm{min-height:26px;padding:0 9px;font-size:11px}
+  .btn[disabled]{opacity:.55;cursor:not-allowed;transform:none}
+
+  .notice{
+    display:flex;align-items:center;gap:9px;background:var(--primary-weak);border:1px solid #d5e4ff;
+    color:#2b5bbf;border-radius:8px;padding:9px 12px;margin-bottom:16px;font-size:12px;
+  }
+  .notice svg{width:15px;height:15px;flex:none}
+  .notice button{margin-left:auto;border:0;background:none;color:inherit;opacity:.7;padding:2px}
+  .notice button:hover{opacity:1}
+
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+  .panel-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .step{width:22px;height:22px;border-radius:6px;background:#eef2f8;color:var(--text-2);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+  .panel-title{font-size:14px;font-weight:650;margin:0}
+  .panel-desc{color:var(--muted);font-size:11px;margin-left:4px}
+  .panel-head .right{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .panel-body{padding:16px 18px}
+  .hint{color:var(--muted);font-size:11px;line-height:1.6}
+
+  /* ---------- group chips ---------- */
+  .chip-scroll{overflow-x:auto;padding-bottom:4px;margin-bottom:12px;scrollbar-width:thin}
+  .chips{display:flex;gap:8px;min-width:max-content}
+  .chip{
+    border:1px solid var(--line-strong);background:#f7f8fa;color:#3b4351;
+    border-radius:16px;padding:5px 14px;font-size:12px;white-space:nowrap;
+    transition:all .15s;
+  }
+  .chip:hover{border-color:#9bb4ee;background:#f0f5ff}
+  .chip[aria-pressed="true"]{background:var(--primary-weak);border-color:var(--primary);color:var(--primary-deep);font-weight:600}
+  .chip:active{transform:scale(.97)}
+  .group-summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;background:var(--surface-2);border:1px dashed var(--line-strong);border-radius:8px}
+  .group-summary strong{color:var(--primary-deep)}
+  .sep{width:1px;height:14px;background:var(--line-strong)}
+  .lang-pill{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--line);border-radius:5px;padding:2px 8px;font-size:11px;color:var(--text-2)}
+  .lang-pill i{width:5px;height:5px;border-radius:50%;background:var(--success);display:inline-block}
+
+  /* ---------- segmented ---------- */
+  .segment{display:inline-flex;padding:3px;background:#f0f2f6;border-radius:8px;gap:3px}
+  .segment button{border:0;background:transparent;padding:6px 14px;border-radius:6px;font-size:12px;color:var(--text-2);transition:all .15s}
+  .segment button[aria-selected="true"]{background:#fff;color:var(--primary-deep);font-weight:650;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .mode-note{margin-top:12px;padding:10px 12px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);font-size:12px;color:var(--text-2)}
+
+  /* ---------- rule rows ---------- */
+  .rule-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;padding:13px 0;border-bottom:1px solid var(--line)}
+  .rule-row:last-child{border-bottom:0;padding-bottom:2px}
+  .rule-label{font-size:12px;font-weight:600;color:var(--text-2);padding-top:5px}
+  .rule-label .req{color:var(--danger);margin-left:2px}
+  .rule-control{min-width:0}
+  .fixed-value{display:inline-flex;align-items:center;gap:6px;background:#f3f5f9;border:1px solid var(--line);border-radius:6px;padding:4px 10px;color:var(--text-2);font-size:12px}
+  .fixed-value svg{width:12px;height:12px;color:var(--muted)}
+  .inline-note{color:var(--muted);font-size:11px;margin-left:8px}
+  .update-tag{display:inline-block;background:var(--warn-weak);color:var(--warn);border:1px solid #ffe0a3;border-radius:4px;padding:0 6px;font-size:10px;margin-left:8px;vertical-align:middle}
+  .radio-set,.check-set{display:flex;align-items:center;gap:16px;flex-wrap:wrap;min-height:28px}
+  .opt{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--text-2)}
+  .opt input{accent-color:var(--primary);width:14px;height:14px;margin:0;cursor:pointer}
+  .radio-check{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--text-2);font-size:12px}
+  .radio-check input{appearance:none;-webkit-appearance:none;position:relative;width:14px;height:14px;border:1.5px solid #b6c0cd;border-radius:50%;background:#fff;margin:0;cursor:pointer;transition:border-color .15s,background .15s}
+  .radio-check input:checked{border-color:var(--primary);background:var(--primary)}
+  .radio-check input:checked::after{content:"";position:absolute;inset:3px;background:#fff;border-radius:50%}
+  .radio-check input:disabled{cursor:not-allowed;opacity:.5}
+  .info-tip{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:11px;margin-top:6px}
+  .info-tip svg{width:12px;height:12px}
+
+  /* localization block */
+  .loc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+  .stat{border:1px solid var(--line);border-radius:8px;padding:11px 13px;background:var(--surface)}
+  .stat .k{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .stat .dot{width:6px;height:6px;border-radius:50%}
+  .stat .v{font-size:22px;font-weight:700;line-height:1.3;margin-top:3px;font-variant-numeric:tabular-nums}
+  .stat .u{font-size:11px;font-weight:400;color:var(--muted);margin-left:3px}
+  .stat.blue .v{color:var(--primary-deep)}
+  .stat.amber{background:#fffcf6}.stat.amber .v{color:var(--warn)}
+  .stat.green{background:#f6fefb}.stat.green .v{color:var(--success)}
+  .loc-grid .stat .v{display:none}
+  .switch-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+  .switch{position:relative;width:36px;height:20px;flex:none}
+  .switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}
+  .switch span{position:absolute;inset:0;background:#cdd4df;border-radius:20px;transition:background .18s}
+  .switch span::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;background:#fff;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .18s}
+  .switch input:checked + span{background:var(--primary)}
+  .switch input:checked + span::after{transform:translateX(16px)}
+  .switch input:focus-visible + span{outline:2px solid var(--primary);outline-offset:2px}
+  .switch-row b{font-size:12px;font-weight:600}
+  .switch-row .hint{margin-left:auto;text-align:right;max-width:400px}
+
+  /* ---------- tags ---------- */
+  .tag-intro{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--primary-weak);border:1px solid #dce8ff;border-radius:7px;color:#2b5bbf;font-size:11px;margin-bottom:10px}
+  .tag-intro svg{width:14px;height:14px;flex:none}
+  .dim-row{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px dashed var(--line);align-items:start}
+  .dim-row:last-child{border-bottom:0}
+  .dim-name{font-size:12px;font-weight:600;color:var(--text-2);padding-top:4px}
+  .dim-name small{display:block;color:var(--muted);font-size:10px;font-weight:400}
+  .tag-list{display:flex;flex-wrap:wrap;gap:6px}
+  .tag{
+    border:1px solid var(--line);background:#fff;border-radius:5px;padding:3px 9px;
+    font-size:11px;color:var(--text-2);transition:all .14s;
+  }
+  .tag:hover{border-color:#9bb4ee;color:var(--primary-deep)}
+  .tag[aria-pressed="true"]{background:var(--primary-weak);border-color:#9dbcf7;color:var(--primary-deep);font-weight:600}
+  .tag:active{transform:scale(.97)}
+  .tag-count{color:var(--primary-deep);font-weight:700}
+  .edit-search{width:100%;height:30px;margin-top:9px;padding:0 10px;border:1px solid var(--line-strong);border-radius:6px;font-size:11px;background:#fff}
+  .edit-search:focus{border-color:var(--primary);outline:2px solid var(--primary-weak)}
+  .edit-tag-panel{max-height:210px;overflow:auto;margin-top:7px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface-2)}
+  .edit-sub{margin-bottom:10px}
+  .edit-sub:last-child{margin-bottom:0}
+  .edit-sub .sub-title{font-size:11px;color:var(--muted);margin:0 0 5px;font-weight:600}
+  .edit-sub .tag{padding:2px 7px;font-size:10px}
+  .edit-empty{color:var(--muted);font-size:11px;padding:8px 2px}
+
+  /* ---------- threshold ---------- */
+  .threshold-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .num-input{width:76px;height:30px;border:1px solid var(--line-strong);border-radius:6px;padding:0 9px;text-align:center;font-variant-numeric:tabular-nums}
+  .num-input:focus{border-color:var(--primary);outline:2px solid var(--primary-weak)}
+  .cap-box{margin-top:12px;padding:11px 13px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+  .cap-box .cap-head{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--text-2);margin-bottom:8px}
+  .progress{position:relative;height:8px;background:#e8ecf3;border-radius:8px;overflow:visible}
+  .progress .fill{position:absolute;left:0;top:0;bottom:0;background:var(--primary);border-radius:8px;transition:width .3s cubic-bezier(.16,1,.3,1)}
+  .marker{position:absolute;top:-4px;width:2px;height:16px;background:#8c98aa}
+  .marker span{position:absolute;top:17px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted);white-space:nowrap}
+  .progress-legend{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin-top:20px}
+
+  /* ---------- custom table ---------- */
+  .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+  table{border-collapse:collapse;width:100%;font-size:12px;min-width:680px}
+  th{background:var(--surface-2);color:var(--text-2);font-weight:600;text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:9px 12px;border-bottom:1px solid #f0f2f6;color:var(--text-2);vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:#fafbfd}
+  .badge{display:inline-block;padding:1px 7px;border-radius:4px;font-size:10px;border:1px solid transparent;white-space:nowrap}
+  .badge.blue{background:var(--primary-weak);border-color:#d5e4ff;color:var(--primary-deep)}
+  .badge.gray{background:#f2f4f7;border-color:var(--line);color:var(--muted)}
+  .badge.green{background:var(--success-weak);border-color:#c8f0e0;color:var(--success)}
+  .badge.amber{background:var(--warn-weak);border-color:#ffe4b3;color:var(--warn)}
+  .badge.red{background:var(--danger-weak);border-color:#ffd6d6;color:var(--danger)}
+
+  .mono{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}
+
+  /* ---------- action bar ---------- */
+  .actionbar{
+    position:fixed;left:214px;right:0;bottom:0;background:rgba(255,255,255,.94);
+    backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:11px 26px;
+    display:flex;align-items:center;gap:10px;z-index:19;
+  }
+  .actionbar .save-state{margin-left:auto;color:var(--muted);font-size:11px}
+
+  /* ---------- toast / modal / drawer ---------- */
+  .toast{
+    position:fixed;left:50%;top:70px;transform:translate(-50%,-12px);opacity:0;pointer-events:none;
+    background:#1d2129;color:#fff;padding:9px 16px;border-radius:8px;font-size:12px;z-index:80;
+    transition:opacity .2s,transform .2s;box-shadow:0 8px 24px rgba(0,0,0,.18);
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .overlay{position:fixed;inset:0;background:rgba(20,28,42,.42);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px}
+  .overlay[hidden]{display:none}
+  .modal{background:#fff;border-radius:12px;width:min(660px,100%);max-height:86dvh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.2)}
+  .modal-head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+  .modal-head h3{margin:0;font-size:15px}
+  .modal-head button{margin-left:auto;border:0;background:none;color:var(--muted);font-size:20px;line-height:1;padding:2px 6px}
+  .modal-body{padding:18px 20px}
+  .modal-foot{padding:12px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:12px;font-weight:600;margin-bottom:6px}
+  .drawer-overlay{position:fixed;inset:0;background:rgba(20,28,42,.32);z-index:60}
+  .drawer-overlay[hidden]{display:none}
+  .drawer{position:absolute;right:0;top:0;bottom:0;width:min(420px,100%);background:#fff;box-shadow:-12px 0 40px rgba(0,0,0,.14);display:flex;flex-direction:column}
+  .log{padding:14px 20px;border-bottom:1px solid var(--line)}
+  .log .t{font-size:12px;font-weight:600}
+  .log .m{color:var(--text-2);font-size:12px;margin-top:4px}
+  .log .d{color:var(--muted);font-size:11px;margin-top:4px}
+
+  @media(max-width:1080px){
+    .app{grid-template-columns:64px minmax(0,1fr)}
+    .brand{padding:18px 14px;justify-content:center}
+    .brand-name,.brand-sub,.nav-group,.nav-item span:not(.nav-badge),.nav-foot{display:none}
+    .nav-item{justify-content:center;padding:10px}
+    .actionbar{left:64px}
+    .loc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media(max-width:720px){
+    .content{padding:18px 14px 110px}
+    .topbar{padding:0 14px}
+    .actionbar{padding:10px 14px;left:0}
+    .rule-row,.dim-row{grid-template-columns:1fr;gap:6px}
+    .rule-label{padding-top:0}
+    .loc-grid{grid-template-columns:1fr}
+    .switch-row{flex-wrap:wrap}
+    .switch-row .hint{margin-left:0;text-align:left;max-width:none;width:100%}
+    .head-actions{width:100%}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{transition-duration:.01ms !important;animation-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" aria-label="主导航">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
+      <div><div class="brand-name">自动化提效</div><div class="brand-sub">CMS · OTT OPERATION</div></div>
+    </div>
+    <nav class="nav">
+      <div class="nav-group">内容填充</div>
+      <button class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg><span>媒资管理</span></button>
+      <button class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="5"/></svg><span>热点导流管理</span></button>
+      <button class="nav-item active" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg><span>自动栏目规则配置</span></button>
+      <div class="nav-group">上线管理</div>
+      <button class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>上线配置</span></button>
+      <button class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h10"/></svg><span>批量上线</span><span class="nav-badge">V7.5</span></button>
+      <button class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>上线记录</span></button>
+    </nav>
+    <div class="nav-foot">二期规则配置 · 原型 v1.0</div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="crumb"><span>内容填充</span><span>/</span><b>自动栏目规则配置</b></div>
+      <div class="top-actions">
+        <button class="top-link" id="btnHelp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.5v.3M12 17h.01"/></svg>规则说明</button>
+        <div class="avatar" title="运营管理员">OP</div>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">自动栏目规则配置</h1>
+          <p class="page-desc">按国家 / 分组配置媒资命中规则，满足条件后自动生成栏目；通用规则统一填充，也支持按分组自定义覆盖。</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn" id="btnLog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>变更记录</button>
+          <button class="btn" id="btnGenerate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4L19 6"/></svg>确认自动生成</button>
+        </div>
+      </div>
+
+      <div class="notice" id="notice">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+        <span>规则变更仅影响之后自动生成的栏目，已生成栏目不会自动刷新，需要在栏目管理中手动更新。</span>
+        <button id="noticeClose" aria-label="关闭提示">×</button>
+      </div>
+
+      <!-- 01 分组 -->
+      <section class="panel">
+        <div class="panel-head">
+          <div class="step">1</div><h2 class="panel-title">生效国家 / 分组</h2>
+          <span class="panel-desc">参考国家分组截图，支持多选</span>
+          <div class="right">
+            <button class="btn btn-sm btn-text" id="btnSelectAll">全选</button>
+            <button class="btn btn-sm btn-text" id="btnClearAll">清空</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chip-scroll"><div class="chips" id="groupChips" role="group" aria-label="国家分组多选"></div></div>
+          <div class="group-summary" aria-live="polite">
+            <span>已选 <strong id="selectedCount">1</strong> 个分组</span><span class="sep"></span>
+            <span class="hint">默认官方语言（参考映射表）：</span>
+            <span id="langSummary" class="lang-pill"><i></i>English (en)</span>
+            <button class="btn btn-sm btn-text" id="btnMapping" style="margin-left:auto">查看映射表</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 模式 -->
+      <section class="panel">
+        <div class="panel-head"><div class="step">2</div><h2 class="panel-title">规则应用方式</h2><span class="panel-desc">通用填充统一规则，或按分组自定义覆盖</span></div>
+        <div class="panel-body">
+          <div class="segment" role="tablist" aria-label="规则应用方式">
+            <button role="tab" id="tabGeneral" aria-selected="true">通用规则（统一填充）</button>
+            <button role="tab" id="tabCustom" aria-selected="false">自定义规则（按分组覆盖）</button>
+          </div>
+          <div class="mode-note" id="modeNote">统一填充：以下规则对所有已选分组生效，无需逐组配置。</div>
+          <div id="customPanel" hidden style="margin-top:12px">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>国家 / 分组</th><th>默认官方语言</th><th>Category</th><th>标签维度</th><th>数量门槛</th><th>匹配方式</th><th>规则状态</th><th style="width:80px">操作</th></tr></thead>
+                <tbody id="customRows"></tbody>
+              </table>
+            </div>
+            <p class="hint" style="margin:8px 0 0">自定义字段未设置时自动跟随通用规则；点击「编辑」可覆盖 Category（多选）、审核结果、标签体系维度、数量门槛与媒资匹配方式。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 通用规则 -->
+      <section class="panel" id="rulesPanel">
+        <div class="panel-head">
+          <div class="step">3</div><h2 class="panel-title">通用填充规则</h2>
+          <span class="panel-desc" id="rulesModeHint">对所有已选分组生效</span>
+          <div class="right"><span class="badge gray" id="ruleModeBadge">通用规则</span></div>
+        </div>
+        <div class="panel-body">
+          <div class="rule-row">
+            <div class="rule-label">类型<span class="req">*</span></div>
+            <div class="rule-control"><span class="fixed-value"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>URL</span><span class="inline-note">按 URL 来源自动填充媒资</span></div>
+          </div>
+          <div class="rule-row">
+            <div class="rule-label">媒资状态<span class="req">*</span></div>
+            <div class="rule-control"><span class="fixed-value">在线</span><span class="update-tag">11/11 更新</span></div>
+          </div>
+          <div class="rule-row">
+            <div class="rule-label">Category<span class="req">*</span></div>
+            <div class="rule-control">
+              <div class="check-set" role="group" aria-label="Category 多选">
+                <label class="opt"><input type="checkbox" name="category" value="Movies" checked>Movies</label>
+                <label class="opt"><input type="checkbox" name="category" value="TV Series" checked>TV Series</label>
+              </div>
+              <span class="hint">多选，命中任一所选 Category 的媒资进入候选池</span>
+            </div>
+          </div>
+          <div class="rule-row">
+            <div class="rule-label">版权</div>
+            <div class="rule-control"><span class="fixed-value">版权生效地区包含该国</span><div class="info-tip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>按分组逐 country code 校验收录地区</div></div>
+          </div>
+          <div class="rule-row">
+            <div class="rule-label">部署状态<span class="req">*</span></div>
+            <div class="rule-control"><span class="fixed-value">已部署</span></div>
+          </div>
+          <div class="rule-row">
+            <div class="rule-label">审核结果<span class="req">*</span></div>
+            <div class="rule-control">
+              <div class="check-set">
+                <label class="opt"><input type="checkbox" name="audit" value="安全" checked>安全</label>
+                <label class="opt"><input type="checkbox" name="audit" value="敏感" checked>敏感</label>
+                <span class="update-tag">11/13 更新</span>
+              </div>
+              <span class="hint">可多选，仅勾选结果内的媒资进入候选池</span>
+            </div>
+          </div>
+
+          <div class="rule-row">
+            <div class="rule-label">本地化<span class="req">*</span></div>
+            <div class="rule-control">
+              <div>媒资的 <code>language</code> 或 <code>caption</code> 字段包含该国的默认官方语言。</div>
+              <div class="loc-grid">
+                <div class="stat blue"><div class="k"><span class="dot" style="background:var(--primary)"></span>语言匹配媒资</div><div class="v"><span id="statLang">42</span><span class="u">个</span></div></div>
+                <div class="stat amber"><div class="k"><span class="dot" style="background:var(--warn)"></span>字幕匹配媒资</div><div class="v"><span id="statCaption">18</span><span class="u">个</span></div></div>
+                <div class="stat green"><div class="k"><span class="dot" style="background:var(--success)"></span>当前命中媒资（OR）</div><div class="v"><span id="statAfter">60</span><span class="u">个</span></div></div>
+              </div>
+              <div class="switch-row" style="display:block">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>媒资匹配方式</b><span class="hint">可多选，勾选多个表示「或」（OR）逻辑</span></div>
+                <div class="radio-set" role="group" aria-label="媒资匹配方式" style="margin-top:8px">
+                  <label class="radio-check"><input type="checkbox" name="matchMode" value="language" checked>语言匹配</label>
+                  <label class="radio-check"><input type="checkbox" name="matchMode" value="caption" checked>字幕匹配</label>
+                  <span class="hint" id="matchState" style="margin-left:auto">当前：语言匹配 或 字幕匹配</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rule-row">
+            <div class="rule-label">标准标签体系<span class="req">*</span></div>
+            <div class="rule-control">
+              <div class="tag-intro">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 4 7v6c0 4.5 3.4 7.4 8 8 4.6-.6 8-3.5 8-8V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+                <span>媒资需命中以下任一维度中的至少一个标签即具备潜力（示例：<b>黑色喜剧</b>（子类型））。已选 <span class="tag-count" id="tagCount">1</span> 个标签。</span>
+              </div>
+              <div id="tagDimensions"></div>
+            </div>
+          </div>
+
+          <div class="rule-row">
+            <div class="rule-label">媒资数量门槛<span class="req">*</span></div>
+            <div class="rule-control">
+              <div class="threshold-row">
+                <span>符合以上标准的媒资数量 ≥</span>
+                <input class="num-input" type="number" id="thresholdInput" min="1" max="200" value="7" placeholder="auto-fill" aria-label="媒资数量门槛">
+                <span>个时，自动生成栏目</span>
+                <span class="badge blue" id="thresholdBadge">当前命中 60 个 · 已满足</span>
+              </div>
+              <div class="cap-box">
+                <div class="cap-head"><span>命中媒资量分布（自动栏目候选池）</span><span>上限 200 个</span></div>
+                <div class="progress" id="progress"><div class="fill" id="progressFill"></div><div class="marker" style="left:3.5%"><span>7 个门槛</span></div><div class="marker" style="left:100%"><span>200</span></div></div>
+                <div class="progress-legend"><span>0</span><span>超过 200 个时：按近 7 天千次曝光时长降序，取前 200 个</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="actionbar">
+      <button class="btn" id="btnCancel">取消</button>
+      <button class="btn btn-primary" id="btnSave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h11l3 3v13H5zM8 4v6h8V4M8 20v-6h8v6"/></svg>保存配置</button>
+      <span class="save-state" id="saveState">上次保存：2026-12-06 18:24 · 运营管理员</span>
+    </footer>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- 映射表 -->
+<div class="overlay" id="mappingModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mappingTitle">
+    <div class="modal-head"><h3 id="mappingTitle">国家分组 · 默认官方语言映射表</h3><button data-close="mappingModal" aria-label="关闭">×</button></div>
+    <div class="modal-body">
+      <p class="hint" style="margin-top:0">下表为原型示例映射，实际取值以《自动化提效二期需求细则》中的映射表为准。</p>
+      <div class="table-wrap"><table><thead><tr><th>国家 / 分组</th><th>默认官方语言</th><th>匹配字段</th><th>language / caption</th></tr></thead><tbody id="mappingRows"></tbody></table></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-primary" data-close="mappingModal">知道了</button></div>
+  </div>
+</div>
+
+<!-- 确认自动生成 -->
+<div class="overlay" id="generateModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="genTitle" style="width:min(520px,100%)">
+    <div class="modal-head"><h3 id="genTitle">确认自动生成栏目</h3><button data-close="generateModal" aria-label="关闭">×</button></div>
+    <div class="modal-body">
+      <div style="display:grid;grid-template-columns:110px 1fr;gap:8px 12px;font-size:12px;margin-bottom:16px">
+        <span style="color:var(--muted)">生效分组</span><span id="genGroups">—</span>
+        <span style="color:var(--muted)">Category</span><span id="genCat">—</span>
+        <span style="color:var(--muted)">命中媒资</span><span id="genStats">—</span>
+      </div>
+      <div class="switch-row" style="display:block;margin-bottom:12px">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>媒资匹配方式</b><span class="hint">与通用配置一致，可多选（OR）</span></div>
+        <div class="radio-set" role="group" aria-label="生成时媒资匹配方式" style="margin-top:8px">
+          <label class="radio-check"><input type="checkbox" name="genMatch" value="language" checked>语言匹配</label>
+          <label class="radio-check"><input type="checkbox" name="genMatch" value="caption" checked>字幕匹配</label>
+        </div>
+      </div>
+      <div class="notice" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span id="genResult">—</span></div>
+    </div>
+    <div class="modal-foot"><button class="btn" data-close="generateModal">取消</button><button class="btn btn-primary" id="btnGenConfirm">确认生成</button></div>
+  </div>
+</div>
+
+<!-- 自定义规则编辑 -->
+<div class="overlay" id="editModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle" style="width:min(720px,100%)">
+    <div class="modal-head"><h3 id="editTitle">自定义规则</h3><button data-close="editModal" aria-label="关闭">×</button></div>
+    <div class="modal-body">
+      <p class="hint" style="margin-top:0" id="editGroupHint"></p>
+      <div class="field"><label>Category（可多选）</label><div class="check-set" role="group" aria-label="自定义 Category">
+        <label class="opt"><input type="checkbox" id="editCatInherit" checked>跟随通用规则</label>
+        <label class="opt"><input type="checkbox" name="editCat" value="Movies" disabled>Movies</label>
+        <label class="opt"><input type="checkbox" name="editCat" value="TV Series" disabled>TV Series</label>
+        <span class="hint">取消「跟随通用规则」后可多选</span>
+      </div></div>
+      <div class="field"><label>审核结果</label><div class="check-set">
+        <label class="opt"><input type="checkbox" name="editAudit" value="安全">安全</label>
+        <label class="opt"><input type="checkbox" name="editAudit" value="敏感">敏感</label>
+        <span class="hint">不勾选表示跟随通用规则</span>
+      </div></div>
+      <div class="field">
+        <label>标签体系维度</label>
+        <div class="hint" style="margin:-2px 0 6px">来自《标准标签》：选择该国家启用的维度，再选择具体标签；不选则跟随通用规则。按「维度 + 子类 + 标签」复合键匹配。</div>
+        <div class="tag-list" id="editDims"></div>
+        <input class="edit-search" id="editTagSearch" type="search" placeholder="搜索标签（中文 / English），如 黑色喜剧 / Dark Comedy">
+        <div class="edit-tag-panel" id="editTagPanel" aria-live="polite"></div>
+      </div>
+      <div class="field"><label>媒资数量门槛（个）</label><input class="num-input" type="number" id="editThreshold" min="1" max="200" placeholder="auto-fill"><div class="hint" style="margin-top:4px">auto-fill：留空时自动填充通用规则的数量门槛（7）</div></div>
+      <div class="field"><label>媒资匹配方式</label>
+        <div class="hint" style="margin:-2px 0 6px">不勾选任何方式表示跟随通用规则；勾选多个表示「或」（OR）逻辑。</div>
+        <div class="radio-set" role="group" aria-label="自定义媒资匹配方式">
+          <label class="radio-check"><input type="checkbox" id="editMatchInherit" checked>跟随通用规则</label>
+          <label class="radio-check"><input type="checkbox" name="editMatch" value="language" disabled>语言匹配</label>
+          <label class="radio-check"><input type="checkbox" name="editMatch" value="caption" disabled>字幕匹配</label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn" id="btnResetOverride">重置为通用</button><button class="btn" data-close="editModal">取消</button><button class="btn btn-primary" id="btnSaveOverride">确认</button></div>
+  </div>
+</div>
+
+<!-- 变更记录 -->
+<div class="drawer-overlay" id="changeDrawer" hidden>
+  <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="changeTitle">
+    <div class="modal-head"><h3 id="changeTitle">规则变更记录</h3><button data-close="changeDrawer" aria-label="关闭">×</button></div>
+    <div style="overflow:auto">
+      <div class="log"><div class="t">审核结果新增「敏感」</div><div class="m">审核结果可选范围调整为：安全、敏感。</div><div class="d">2026-11-13 · 运营管理员</div></div>
+      <div class="log"><div class="t">媒资状态口径更新</div><div class="m">媒资状态统一为「在线」。</div><div class="d">2026-11-11 · 运营管理员</div></div>
+      <div class="log"><div class="t">创建自动栏目规则</div><div class="m">新增通用规则填充与分组自定义能力。</div><div class="d">2026-11-06 · 系统</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var GROUPS=[
+    {id:'US',label:'US',lang:'English',code:'en',l:42,c:18},
+    {id:'AU',label:'AU',lang:'English',code:'en',l:28,c:11},
+    {id:'UK',label:'UK',lang:'English',code:'en',l:35,c:14},
+    {id:'IN',label:'IN',lang:'English / Hindi',code:'en,hi',l:31,c:16},
+    {id:'FR',label:'FR',lang:'French',code:'fr',l:24,c:9},
+    {id:'DE',label:'DE',lang:'German',code:'de',l:22,c:8},
+    {id:'IT',label:'IT',lang:'Italian',code:'it',l:19,c:7},
+    {id:'BE',label:'BE',lang:'Dutch / French',code:'nl,fr',l:15,c:6},
+    {id:'LATAM',label:'LATAM excluding BR',lang:'Spanish',code:'es',l:33,c:12},
+    {id:'BR',label:'BR',lang:'Portuguese',code:'pt',l:26,c:10},
+    {id:'ES',label:'ES',lang:'Spanish',code:'es',l:21,c:8},
+    {id:'PH',label:'PH',lang:'English / Filipino',code:'en,fil',l:18,c:9},
+    {id:'VN',label:'VN',lang:'Vietnamese',code:'vi',l:16,c:7},
+    {id:'TH',label:'TH',lang:'Thai',code:'th',l:17,c:6},
+    {id:'ID',label:'ID',lang:'Indonesian',code:'id',l:20,c:8},
+    {id:'MENA',label:'MENA',lang:'Arabic / English',code:'ar,en',l:23,c:11},
+    {id:'GLOBAL',label:'Other Countries (Global)',lang:'English',code:'en',l:29,c:13}
+  ];
+  var TAGS={
+    '类型 GenreType':['剧情','喜剧','动作','爱情','科幻','悬疑','纪录片','动画'],
+    '子类型 Subgenre':['黑色喜剧','浪漫喜剧','犯罪惊悚','家庭伦理','科幻悬疑'],
+    '情节主题 Topic':['复仇','成长','家庭','人工智能','都市职场','悬疑案件'],
+    '元素/母题 Elements':['多重叙事','时间循环','反转','双男主','群像'],
+    '情绪感受 Feel':['轻松治愈','紧张刺激','烧脑','温暖','压抑'],
+    '观影场景 Audience':['独处','情侣','亲子','朋友聚会','通勤'],
+    '场景/节日 Occasion / Festival':['周末','深夜','圣诞','情人节','暑期档'],
+    '主要观影受众 primaryAudienceAgeBand':['18-24','25-34','35-44','45+','全年龄']
+  };
+  /* 标准标签.xlsx：7 维度 / 13 子类 / 193 标签，标签名按原文（EN / CN）保留 */
+  var STD_DIMS=[
+    {key:'Genre',name:'Genre',subs:[
+      {name:'类型',tags:["Action / 动作","Comedy / 喜剧","Drama / 剧情","Horror / 恐怖","Thriller / 惊悚","Sci-Fi / 科幻","Fantasy / 奇幻","Romance / 爱情","Crime / 犯罪","Mystery / 悬疑","Animation / 动画","Documentary / 纪录片","War / 战争","Western / 西部","Musical / 歌舞","Biography / 传记","Variety Special / 晚会/综艺特别节目","Factual Entertainment / 纪实娱乐","Talk Show / 访谈/谈话节目","Game Show / 游戏/益智节目","Reality TV / 真人秀","Variety / Unscripted / 综艺/非虚构节目"]},
+      {name:'子类型',tags:["Action-Adventure / 动作冒险","Romantic Comedy / 浪漫喜剧","Dark Comedy / 黑色喜剧","Psychological Thriller / 心理惊悚","Crime Thriller / 犯罪惊悚","Action Comedy / 动作喜剧","Horror Comedy / 恐怖喜剧","Romantic Drama / 爱情剧情","Sci-Fi Horror / 科幻恐怖","Sci-Fi Action / 科幻动作","Fantasy Adventure / 奇幻冒险","Historical Drama / 历史剧情","Family Drama / 家庭剧情","Supernatural Horror / 超自然恐怖","Teen Drama / 青春剧情","Political Thriller / 政治惊悚","Sports Drama / 体育剧情","War Drama / 战争剧情","Faith Drama / 信仰剧情","Music Drama / 音乐剧情","Zombie Comedy / 丧尸喜剧","Spy Thriller / 间谍惊悚","Legal Thriller / 法律惊悚","Erotic Thriller / 情色惊悚","Martial Arts Action / 功夫动作","Neo-Noir / 新黑色电影","Slasher / 砍杀片","Disaster Film / 灾难片","Medical Drama / 医疗剧","Social Drama / 社会剧情","Culture / Heritage Variety / 文化/传承综艺","Youth / Campus Reality / 青春/校园真人秀","Family / Parenting Reality / 家庭/亲子真人秀","Sports Variety / 体育综艺","Quiz Show / 问答竞赛","Panel Show / 嘉宾群聊综艺","Comedy Variety / 喜剧综艺","Workplace Reality / 职场真人秀","Lifestyle / Makeover / 生活方式/改造综艺","Outdoor Adventure Variety / 户外冒险综艺","Travel Variety / 旅游综艺","Cooking Competition / 美食竞技","Dance Variety / 舞蹈综艺","Music Variety / 音乐综艺","Survival Challenge / 生存挑战类","Social Experiment / 社会实验真人秀","Observation Reality / 观察类真人秀","Celebrity Reality / 明星真人秀","Dating Reality / 恋爱真人秀","Talent Competition / 选秀/才艺竞演","Competition Reality / 竞技真人秀"]}
+    ]},
+    {key:'Theme & Subject',name:'Theme & Subject',subs:[
+      {name:'情节主题',tags:["Revenge / 复仇","Survival / 生存","Heist / 盗窃/抢劫","Coming-of-Age / 成长","Underdog / 逆袭","Betrayal / 背叛","Redemption / 救赎","Conspiracy / 阴谋","Time Travel / 时间旅行","Dystopia / 反乌托邦","Fitness & Wellness / 健身/健康生活","Parenting / 育儿/亲子","Workplace & Careers / 职场/职业","Home & Renovation / 家居/改造","Fashion & Beauty / 时尚/美妆","Travel & Exploration / 旅游/探索","Food & Cooking / 美食/烹饪","Transformation / Makeover / 改造/蜕变","Teamwork / 团队协作","Everyday Observation / 生活观察","Celebrity Life / 明星生活","Talent Development / 才艺成长","Dating & Matching / 约会/配对","Challenge / Mission / 挑战/任务","Competition & Elimination / 竞争/淘汰"]},
+      {name:'元素/母题',tags:["Superhero / 超级英雄","Zombie / 丧尸","Vampire / 吸血鬼","Alien / 外星人","Ghost / 灵异","Supernatural / 超自然","Serial Killer / 连环杀手","Martial Arts / 武术/功夫","Espionage / 谍战/间谍","Gangster / Mafia / 黑帮","Sports / 体育","Drugs / Narcotics / 毒品","Legal / Courtroom / 法律/法庭","Military / 军事","Music / Musicians / 音乐/音乐人","Prison / 监狱","Incarceration / 囚禁","Corruption / Power Abuse / 腐败/权力滥用","Based on Book / Novel / 改编自书籍/小说"]},
+      {name:'社会议题',tags:["Race & Identity / 种族与身份","Gender & Sexuality / 性别与性向","Class & Inequality / 阶级与不平等","Mental Health / 心理健康","Faith & Religion / 信仰与宗教","Technology & AI / 科技与AI","Family Dynamics / 家庭关系","Immigration / 移民","True Story / 真实事件改编","Anti-War / 反战","Environment / 环境"]}
+    ]},
+    {key:'Mood & Tone',name:'Mood & Tone',subs:[
+      {name:'情绪感受',tags:["Feel-Good / 治愈/温暖","Dark / 暗黑","Gritty / 硬核","Lighthearted / 轻松","Intense / 刺激","Emotional / Tearjerker / 催泪/感人","Mind-Bending / 烧脑","Creepy / Unsettling / 细思极恐","Satirical / 讽刺","Nostalgic / 怀旧","Inspiring / 励志","Quirky / Offbeat / 怪诞/另类","Thought-Provoking / 引人深思","Violent / Visceral / 暴力/刺激"]},
+      {name:'节奏',tags:["Fast-Paced / 快节奏","Slow-Burn / 慢热","Binge-Worthy / 一口气看完"]}
+    ]},
+    {key:'Audience',name:'Audience',subs:[
+      {name:'观影场景',tags:["Family / 家庭观影","Couples / 情侣约会","Girls' Night / 闺蜜之夜","Guys' Night / 兄弟之夜","Solo Watch / 独自观影","Cinephile / 影迷向","Casual Viewer / 轻度观众"]}
+    ]},
+    {key:'Setting',name:'Setting',subs:[
+      {name:'时代',tags:["Period / Historical / 年代/历史","Contemporary / 当代","Futuristic / 未来","1980s-1990s / 80-90年代"]},
+      {name:'场景/节日',tags:["Christmas / 圣诞节","Halloween / 万圣节","Valentine's Day / 情人节","New Year / 新年/跨年","Summer / 夏日","Thanksgiving / 感恩节","Día de los Muertos / 亡灵节","Ramadan / Eid / 斋月/开斋节","Lunar New Year / 农历新年","Diwali / 排灯节","Back to School / 开学季","Road Trip / 公路旅行","Outer Space / 太空","Ocean / Underwater / 海洋/水下"]},
+      {name:'场所',tags:["Studio / Stage / 演播厅/舞台","Kitchen / Restaurant / 厨房/餐厅","Home / Community / 家庭/社区","Workplace / 职场","Outdoor / Adventure / 户外/冒险","Format Franchise / Licensed Format / 综艺模式IP/版权模式"]}
+    ]},
+    {key:'AudienceAgeBand',name:'AudienceAgeBand',subs:[
+      {name:'主要观影受众',tags:["PRESCHOOL / 学龄前儿童","YOUNG_KIDS / 低龄儿童","OLDER_KIDS / 高龄儿童","TEEN / 青少年","YOUNG_ADULT / 年轻成人","GENERAL_ADULT / 大众成人","FAMILY / 家庭共同观看","UNKNOWN / 无法判断"]},
+      {name:'次要观影受众',tags:["PRESCHOOL / 学龄前儿童","YOUNG_KIDS / 低龄儿童","OLDER_KIDS / 高龄儿童","TEEN / 青少年","YOUNG_ADULT / 年轻成人","GENERAL_ADULT / 大众成人","FAMILY / 家庭共同观看","UNKNOWN / 无法判断"]}
+    ]},
+    {key:'IP & Franchise',name:'IP & Franchise',subs:[
+      {name:'Source IP Type',tags:["Format Franchise / Licensed Format / 综艺模式IP/版权模式"]}
+    ]}
+  ];
+  function tagKey(dim,sub,tag){return dim+'::'+sub+'::'+tag}
+  function tagLabel(key){return key.split('::').slice(1).join(' · ')}
+  var state={selected:['US'],mode:'general',tags:{'子类型 Subgenre':['黑色喜剧']},overrides:{},editing:null,draft:null};
+  var $=function(s){return document.querySelector(s)};
+  var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+  function toast(msg){
+    var t=$('#toast');t.textContent=msg;t.classList.add('show');
+    clearTimeout(t._timer);t._timer=setTimeout(function(){t.classList.remove('show')},2400);
+  }
+
+  function renderGroups(){
+    $('#groupChips').innerHTML=GROUPS.map(function(g){
+      return '<button class="chip" type="button" data-id="'+g.id+'" aria-pressed="'+ (state.selected.indexOf(g.id)>-1) +'">'+esc(g.label)+'</button>';
+    }).join('');
+    $$('#groupChips .chip').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        var id=btn.dataset.id,i=state.selected.indexOf(id);
+        if(i>-1)state.selected.splice(i,1);else state.selected.push(id);
+        renderGroups();renderCustomRows();updateStats();
+      });
+    });
+  }
+
+  function selectedGroups(){return GROUPS.filter(function(g){return state.selected.indexOf(g.id)>-1})}
+
+  function updateLangSummary(){
+    var gs=selectedGroups();
+    $('#selectedCount').textContent=gs.length;
+    if(!gs.length){$('#langSummary').innerHTML='<span style="color:var(--muted)">未选择分组</span>';return}
+    var langs=gs.map(function(g){return g.lang+' ('+g.code+')'});
+    $('#langSummary').innerHTML='<i></i>'+esc(langs.slice(0,3).join('、'))+(langs.length>3?' 等 '+langs.length+' 种':'');
+  }
+
+  function renderTags(){
+    $('#tagDimensions').innerHTML=Object.keys(TAGS).map(function(dim){
+      return '<div class="dim-row"><div class="dim-name">'+esc(dim)+'</div><div class="tag-list">'+
+        TAGS[dim].map(function(t){
+          var on=(state.tags[dim]||[]).indexOf(t)>-1;
+          return '<button class="tag" type="button" data-dim="'+esc(dim)+'" data-tag="'+esc(t)+'" aria-pressed="'+on+'">'+esc(t)+'</button>';
+        }).join('')+'</div></div>';
+    }).join('');
+    $$('#tagDimensions .tag').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        var d=btn.dataset.dim,t=btn.dataset.tag,arr=state.tags[d]||(state.tags[d]=[]),i=arr.indexOf(t);
+        if(i>-1)arr.splice(i,1);else arr.push(t);
+        btn.setAttribute('aria-pressed',i<0);
+        $('#tagCount').textContent=tagTotal();
+        toast((i<0?'已添加标签「':'已移除标签「')+t+'」');
+      });
+    });
+    $('#tagCount').textContent=tagTotal();
+  }
+
+  function tagTotal(){return Object.keys(state.tags).reduce(function(n,k){return n+state.tags[k].length},0)}
+
+  function statNumbers(){
+    var gs=selectedGroups(),l=0,c=0;
+    gs.forEach(function(g){l+=g.l;c+=g.c});
+    return {l:l,c:c,after:l};
+  }
+
+  function selectedModes(name){return $$('input[name="'+name+'"]:checked').map(function(c){return c.value})}
+  function currentMatchModes(){return selectedModes('matchMode')}
+  function countForModes(s,modes){
+    var n=0;
+    if(modes.indexOf('language')>-1)n+=s.l;
+    if(modes.indexOf('caption')>-1)n+=s.c;
+    return n;
+  }
+  function modeLabel(modes){
+    if(modes.length===2)return'语言匹配 或 字幕匹配';
+    if(modes.length===1)return modes[0]==='language'?'仅语言匹配':'仅字幕匹配';
+    return'未选择匹配方式';
+  }
+  function currentThreshold(){return Math.max(1,parseInt($('#thresholdInput').value,10)||7)}
+  function currentCategories(){return $$('input[name="category"]:checked').map(function(c){return c.value})}
+
+  function updateStats(){
+    var s=statNumbers(),th=currentThreshold(),modes=currentMatchModes(),effective=countForModes(s,modes),ok=effective>=th;
+    $('#statLang').textContent=s.l;$('#statCaption').textContent=s.c;$('#statAfter').textContent=effective;
+    $('#matchState').textContent='当前：'+modeLabel(modes);
+    $('#thresholdBadge').textContent=!modes.length?'未选择匹配方式':(selectedGroups().length?'当前命中 ':'请先选择分组，当前命中 ')+effective+' 个 · '+(ok?'已满足':'未满足');
+    $('#thresholdBadge').className='badge '+(ok&&modes.length?'blue':'red');
+    $('#progressFill').style.width=Math.min(100,effective/200*100)+'%';
+  }
+
+  function renderMapping(){
+    $('#mappingRows').innerHTML=GROUPS.map(function(g){
+      return '<tr><td>'+esc(g.label)+'</td><td>'+esc(g.lang)+'</td><td class="mono">'+esc(g.code)+'</td><td>language / caption</td></tr>';
+    }).join('');
+  }
+
+  function overrideOf(id){return state.overrides[id]||null}
+  function renderCustomRows(){
+    var gs=selectedGroups();
+    $('#customRows').innerHTML=gs.length?gs.map(function(g){
+      var o=overrideOf(g.id),custom=!!o;
+      return '<tr data-gid="'+g.id+'">'+
+        '<td><b>'+esc(g.label)+'</b></td><td>'+esc(g.lang)+'</td>'+
+        '<td>'+(o&&o.cat&&o.cat.length?esc(o.cat.join('、')):'<span class="badge gray">跟随通用</span>')+'</td>'+
+        '<td>'+(o&&o.dims&&o.dims.length?esc(o.dims.join('、'))+'<div class="hint">'+(o.tagKeys&&o.tagKeys.length?o.tagKeys.length+' 个标签':'未选标签')+'</div>':'<span class="badge gray">跟随通用</span>')+'</td>'+
+        '<td>'+(o&&o.threshold?o.threshold+' 个':'<span class="badge gray">跟随通用</span>')+'</td>'+
+        '<td>'+(o&&o.matchModes&&o.matchModes.length?esc(o.matchModes.map(function(m){return m==='language'?'语言':'字幕'}).join(' / ')):'<span class="badge gray">跟随通用</span>')+'</td>'+
+        '<td>'+(custom?'<span class="badge blue">已自定义</span>':'<span class="badge gray">通用规则</span>')+'</td>'+
+        '<td><button class="btn btn-sm btn-text btn-edit" type="button">编辑</button></td></tr>';
+    }).join(''):'<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">未选择分组，请先在上方选择生效国家 / 分组</td></tr>';
+    $$('#customRows .btn-edit').forEach(function(btn){
+      btn.addEventListener('click',function(){openEdit(btn.closest('tr').dataset.gid)});
+    });
+  }
+
+  function renderEditDims(){
+    $('#editDims').innerHTML=STD_DIMS.map(function(d){
+      var on=state.draft.dims.indexOf(d.key)>-1;
+      return '<button class="tag" type="button" data-dim="'+esc(d.key)+'" aria-pressed="'+on+'">'+esc(d.name)+'</button>';
+    }).join('');
+    $$('#editDims .tag').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        var k=btn.dataset.dim,i=state.draft.dims.indexOf(k);
+        if(i>-1){
+          state.draft.dims.splice(i,1);
+          state.draft.tagKeys=state.draft.tagKeys.filter(function(t){return t.indexOf(k+'::')!==0});
+        }else state.draft.dims.push(k);
+        renderEditDims();renderEditTags();
+      });
+    });
+  }
+
+  function renderEditTags(){
+    var q=($('#editTagSearch').value||'').trim().toLowerCase(),html='';
+    STD_DIMS.forEach(function(d){
+      if(state.draft.dims.indexOf(d.key)<0)return;
+      d.subs.forEach(function(sub){
+        var tags=sub.tags.filter(function(t){return !q||t.toLowerCase().indexOf(q)>-1});
+        if(!tags.length)return;
+        html+='<div class="edit-sub"><div class="sub-title">'+esc(d.key)+' / '+esc(sub.name)+' · '+tags.length+' 项</div><div class="tag-list">'+
+          tags.map(function(t){
+            var key=tagKey(d.key,sub.name,t),on=state.draft.tagKeys.indexOf(key)>-1;
+            return '<button class="tag" type="button" data-key="'+esc(key)+'" aria-pressed="'+on+'" title="'+esc(key)+'">'+esc(t)+'</button>';
+          }).join('')+'</div></div>';
+      });
+    });
+    if(!html)html='<div class="edit-empty">'+(state.draft.dims.length?(q?'没有匹配的标签，请更换关键词。':'该维度下暂无标签。'):'请先在上方选择标签维度。')+'</div>';
+    $('#editTagPanel').innerHTML=html;
+    $$('#editTagPanel .tag').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        var k=btn.dataset.key,i=state.draft.tagKeys.indexOf(k);
+        if(i>-1)state.draft.tagKeys.splice(i,1);else state.draft.tagKeys.push(k);
+        btn.setAttribute('aria-pressed',i<0);
+      });
+    });
+  }
+
+  function openEdit(id){
+    state.editing=id;
+    var g=GROUPS.filter(function(x){return x.id===id})[0],o=overrideOf(id)||{};
+    state.draft={catInherit:!(o.cat&&o.cat.length),cats:(o.cat||[]).slice(),audit:(o.audit||[]).slice(),
+      threshold:o.threshold||'',matchInherit:!(o.matchModes&&o.matchModes.length),matchModes:(o.matchModes||[]).slice(),
+      dims:(o.dims||[]).slice(),tagKeys:(o.tagKeys||[]).slice()};
+    $('#editGroupHint').textContent='分组：'+g.label+' · 默认官方语言：'+g.lang+'（'+g.code+'）。留空项自动跟随通用规则。';
+    $('#editCatInherit').checked=state.draft.catInherit;
+    $$('input[name="editCat"]').forEach(function(c){c.checked=state.draft.cats.indexOf(c.value)>-1;c.disabled=state.draft.catInherit});
+    $$('input[name="editAudit"]').forEach(function(c){c.checked=state.draft.audit.indexOf(c.value)>-1});
+    $('#editThreshold').value=state.draft.threshold;
+    $('#editMatchInherit').checked=state.draft.matchInherit;
+    $$('input[name="editMatch"]').forEach(function(c){c.checked=state.draft.matchModes.indexOf(c.value)>-1;c.disabled=state.draft.matchInherit});
+    $('#editTagSearch').value='';
+    renderEditDims();renderEditTags();
+    $('#editModal').hidden=false;
+  }
+
+  function setMode(mode){
+    state.mode=mode;
+    $('#tabGeneral').setAttribute('aria-selected',mode==='general');
+    $('#tabCustom').setAttribute('aria-selected',mode==='custom');
+    $('#customPanel').hidden=mode!=='custom';
+    $('#modeNote').textContent=mode==='general'
+      ?'统一填充：以下规则对所有已选分组生效，无需逐组配置。'
+      :'自定义覆盖：通用规则作为默认值，已设置的分组字段优先；未设置的字段自动跟随通用规则。';
+    $('#ruleModeHint').textContent=mode==='general'?'对所有已选分组生效':'作为自定义规则的默认值 / 未覆盖字段';
+    $('#ruleModeBadge').textContent=mode==='general'?'通用规则':'通用默认值';
+    if(mode==='custom')renderCustomRows();
+  }
+
+  function openOverlay(id){$('#'+id).hidden=false}
+  function closeOverlay(id){$('#'+id).hidden=true}
+
+  /* events */
+  $('#btnSelectAll').addEventListener('click',function(){state.selected=GROUPS.map(function(g){return g.id});renderGroups();updateLangSummary();renderCustomRows();updateStats();});
+  $('#btnClearAll').addEventListener('click',function(){state.selected=[];renderGroups();updateLangSummary();renderCustomRows();updateStats();});
+  $('#tabGeneral').addEventListener('click',function(){setMode('general')});
+  $('#tabCustom').addEventListener('click',function(){setMode('custom')});
+  $$('input[name="matchMode"]').forEach(function(c){c.addEventListener('change',updateStats)});
+  $('#thresholdInput').addEventListener('input',updateStats);
+  $$('input[name="category"]').forEach(function(r){r.addEventListener('change',updateStats)});
+  $('#editCatInherit').addEventListener('change',function(){
+    state.draft.catInherit=this.checked;
+    if(this.checked){state.draft.cats=[];$$('input[name="editCat"]').forEach(function(c){c.checked=false;c.disabled=true})}
+    else $$('input[name="editCat"]').forEach(function(c){c.disabled=false});
+  });
+  $$('input[name="editCat"]').forEach(function(c){c.addEventListener('change',function(){
+    state.draft.cats=$$('input[name="editCat"]:checked').map(function(x){return x.value});
+  })});
+  $$('input[name="editAudit"]').forEach(function(c){c.addEventListener('change',function(){
+    state.draft.audit=$$('input[name="editAudit"]:checked').map(function(x){return x.value});
+  })});
+  $('#editThreshold').addEventListener('input',function(){state.draft.threshold=parseInt(this.value,10)||''});
+  $('#editMatchInherit').addEventListener('change',function(){
+    state.draft.matchInherit=this.checked;
+    if(this.checked){state.draft.matchModes=[];$$('input[name="editMatch"]').forEach(function(c){c.checked=false;c.disabled=true})}
+    else $$('input[name="editMatch"]').forEach(function(c){c.disabled=false});
+  });
+  $$('input[name="editMatch"]').forEach(function(c){c.addEventListener('change',function(){
+    state.draft.matchModes=$$('input[name="editMatch"]:checked').map(function(x){return x.value});
+  })});
+  $('#editTagSearch').addEventListener('input',renderEditTags);
+  $('#btnMapping').addEventListener('click',function(){openOverlay('mappingModal')});
+  $('#btnLog').addEventListener('click',function(){openOverlay('changeDrawer')});
+  $('#btnHelp').addEventListener('click',function(){openOverlay('changeDrawer')});
+  function openGenerate(){
+    var gs=selectedGroups(),s=statNumbers(),cats=currentCategories(),cat=cats.length?cats.join('、'):'全部 Category';
+    $('#genGroups').textContent=gs.length?gs.map(function(g){return g.label}).join('、'):'未选择';
+    $('#genCat').textContent=cat;
+    $('#genStats').textContent='共 '+(s.l+s.c)+' 个（语言 '+s.l+' 个 / 字幕 '+s.c+' 个）';
+    var modes=currentMatchModes();
+    $$('input[name="genMatch"]').forEach(function(c){c.checked=modes.indexOf(c.value)>-1});
+    updateGenResult();
+    openOverlay('generateModal');
+  }
+  function updateGenResult(){
+    var s=statNumbers(),modes=selectedModes('genMatch'),n=countForModes(s,modes),th=currentThreshold(),cats=currentCategories(),cat=cats.length?cats.join('/'):'全部 Category';
+    $('#genResult').textContent='将按生效分组各生成 1 个 '+cat+' 栏目，每栏 '+n+' 个媒资（'+modeLabel(modes)+'）；门槛 '+th+' 个'+(n>=th?'已满足':'未满足')+'，超过 200 个时取近 7 天千次曝光时长前 200。';
+  }
+  $('#btnGenerate').addEventListener('click',openGenerate);
+  $$('input[name="genMatch"]').forEach(function(c){c.addEventListener('change',function(){
+    var modes=selectedModes('genMatch');
+    $$('input[name="matchMode"]').forEach(function(x){x.checked=modes.indexOf(x.value)>-1});
+    updateStats();updateGenResult();
+  })});
+  $('#btnGenConfirm').addEventListener('click',function(){closeOverlay('generateModal');toast('已提交自动生成任务，栏目将在规则生效后创建');});
+  $('#noticeClose').addEventListener('click',function(){$('#notice').style.display='none'});
+  $$('[data-close]').forEach(function(b){b.addEventListener('click',function(){closeOverlay(b.dataset.close)})});
+  $$('.overlay,.drawer-overlay').forEach(function(o){o.addEventListener('click',function(e){if(e.target===o)closeOverlay(o.id)})});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){$$('.overlay,.drawer-overlay').forEach(function(o){closeOverlay(o.id)})}});
+
+  $('#btnSaveOverride').addEventListener('click',function(){
+    var id=state.editing,d=state.draft;
+    var o={cat:d.catInherit?null:d.cats,audit:d.audit,threshold:d.threshold,matchModes:d.matchInherit?null:d.matchModes,dims:d.dims,tagKeys:d.tagKeys};
+    var custom=(!d.catInherit&&d.cats.length)||d.audit.length||d.threshold||(!d.matchInherit&&d.matchModes.length)||d.dims.length;
+    if(!custom)delete state.overrides[id];else state.overrides[id]=o;
+    closeOverlay('editModal');renderCustomRows();toast('已保存「'+(GROUPS.filter(function(g){return g.id===id})[0].label)+'」的自定义规则（未提交）');
+  });
+  $('#btnResetOverride').addEventListener('click',function(){delete state.overrides[state.editing];closeOverlay('editModal');renderCustomRows();toast('已重置为通用规则')});
+
+  $('#btnCancel').addEventListener('click',function(){toast('已放弃本次未保存的修改（原型演示）')});
+  $('#btnSave').addEventListener('click',function(){
+    var btn=this;btn.disabled=true;btn.textContent='保存中…';
+    setTimeout(function(){
+      btn.disabled=false;btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h11l3 3v13H5zM8 4v6h8V4M8 20v-6h8v6"/></svg>保存配置';
+      $('#saveState').textContent='上次保存：刚刚 · 运营管理员';
+      toast('配置已保存，后续自动生成的栏目将使用新规则');
+    },700);
+  });
+
+  renderGroups();updateLangSummary();renderTags();renderMapping();renderCustomRows();updateStats();
+})();
+</script>
+</body>
+</html>
