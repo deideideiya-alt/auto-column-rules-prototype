@@ -124,6 +124,15 @@
   .sep{width:1px;height:14px;background:var(--line-strong)}
   .lang-pill{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--line);border-radius:5px;padding:2px 8px;font-size:11px;color:var(--text-2)}
   .lang-pill i{width:5px;height:5px;border-radius:50%;background:var(--success);display:inline-block}
+  .lang-pill-btn{cursor:pointer;font-family:inherit;transition:border-color .15s,box-shadow .15s}
+  .lang-pill-btn:hover{border-color:var(--primary);box-shadow:0 0 0 2px rgba(47,103,255,.1)}
+  .lang-pill-btn .edit-mark{color:var(--primary);border-left:1px solid var(--line);padding-left:6px;margin-left:2px;font-size:10px}
+  .lang-mode-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;margin-bottom:10px}
+  .lang-options{display:flex;flex-wrap:wrap;gap:8px;max-height:300px;overflow:auto;padding:4px 2px}
+  .lang-options.is-auto{opacity:.5;pointer-events:none}
+  .lang-options .lang-opt{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);border-radius:20px;font-size:12px;color:var(--text-2);background:#fff;cursor:pointer;user-select:none}
+  .lang-options .lang-opt input{width:13px;height:13px;margin:0;accent-color:var(--primary);cursor:pointer}
+  .lang-options .lang-opt:has(input:checked){border-color:var(--primary);background:#eef3ff;color:var(--primary-deep)}
 
   /* ---------- segmented ---------- */
   .segment{display:inline-flex;padding:3px;background:#f0f2f6;border-radius:8px;gap:3px}
@@ -345,8 +354,8 @@
           <div class="chip-scroll"><div class="chips" id="groupChips" role="group" aria-label="国家分组多选"></div></div>
           <div class="group-summary" aria-live="polite">
             <span>已选 <strong id="selectedCount">1</strong> 个分组</span><span class="sep"></span>
-            <span class="hint">默认官方语言（参考映射表）：</span>
-            <span id="langSummary" class="lang-pill"><i></i>English (en)</span>
+            <span class="hint">默认官方语言（可手动选择）：</span>
+            <button type="button" id="langSummary" class="lang-pill lang-pill-btn" title="点击选择默认官方语言"><i></i>English (en)<span class="edit-mark">选择</span></button>
             <button class="btn btn-sm btn-text" id="btnMapping" style="margin-left:auto">查看映射表</button>
           </div>
         </div>
@@ -455,7 +464,7 @@
             <div class="rule-control">
               <div class="threshold-row">
                 <span>符合以上标准的媒资数量 ≥</span>
-                <input class="num-input" type="number" id="thresholdInput" min="1" max="200" value="7" placeholder="auto-fill" aria-label="媒资数量门槛">
+                <input class="num-input" type="number" id="thresholdInput" min="1" max="200" value="7" placeholder="7" aria-label="媒资数量门槛">
                 <span>个时，自动生成栏目</span>
                 <span class="badge blue" id="thresholdBadge">当前命中 60 个 · 已满足</span>
               </div>
@@ -490,6 +499,22 @@
       <div class="table-wrap"><table><thead><tr><th>国家 / 分组</th><th>默认官方语言</th><th>匹配字段</th><th>language / caption</th></tr></thead><tbody id="mappingRows"></tbody></table></div>
     </div>
     <div class="modal-foot"><button class="btn btn-primary" data-close="mappingModal">知道了</button></div>
+  </div>
+</div>
+
+<!-- 默认官方语言选择 -->
+<div class="overlay" id="langModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="langModalTitle">
+    <div class="modal-head"><h3 id="langModalTitle">选择默认官方语言</h3><button data-close="langModal" aria-label="关闭">×</button></div>
+    <div class="modal-body">
+      <p class="hint" style="margin-top:0">默认官方语言由所选分组按映射表自动带出；可勾选「自定义语言」后手动指定用于本地化匹配的语言。</p>
+      <div class="lang-mode-row">
+        <label class="radio-check"><input type="checkbox" id="langCustom" >自定义语言</label>
+        <span class="hint" id="langModeHint">当前：按所选分组自动带出（参考映射表）</span>
+      </div>
+      <div class="lang-options" id="langOptions" aria-live="polite"></div>
+    </div>
+    <div class="modal-foot"><button class="btn" data-close="langModal">取消</button><button class="btn btn-primary" id="btnLangSave">确定</button></div>
   </div>
 </div>
 
@@ -540,7 +565,7 @@
         <input class="edit-search" id="editTagSearch" type="search" placeholder="搜索标签（中文 / English），如 黑色喜剧 / Dark Comedy">
         <div class="edit-tag-panel" id="editTagPanel" aria-live="polite"></div>
       </div>
-      <div class="field"><label>媒资数量门槛（个）</label><input class="num-input" type="number" id="editThreshold" min="1" max="200" placeholder="auto-fill"><div class="hint" style="margin-top:4px">auto-fill：留空时自动填充通用规则的数量门槛（7）</div></div>
+      <div class="field"><label>媒资数量门槛（个）</label><input class="num-input" type="number" id="editThreshold" min="1" max="200" value="7" placeholder="7"><div class="hint" style="margin-top:4px">默认填入 7，可按需修改；留空时跟随通用规则的数量门槛。</div></div>
       <div class="field"><label>媒资匹配方式</label>
         <div class="hint" style="margin:-2px 0 6px">不勾选任何方式表示跟随通用规则；勾选多个表示「或」（OR）逻辑。</div>
         <div class="radio-set" role="group" aria-label="自定义媒资匹配方式">
@@ -631,7 +656,19 @@
   ];
   function tagKey(dim,sub,tag){return dim+'::'+sub+'::'+tag}
   function tagLabel(key){return key.split('::').slice(1).join(' · ')}
-  var state={selected:['US'],mode:'general',tags:{'子类型 Subgenre':['黑色喜剧']},overrides:{},editing:null,draft:null};
+  function buildLangCatalog(){
+    var names={en:'English',fr:'French',de:'German',it:'Italian',nl:'Dutch',es:'Spanish',pt:'Portuguese',hi:'Hindi',fil:'Filipino',vi:'Vietnamese',th:'Thai',id:'Indonesian',ar:'Arabic',zh:'Chinese',ja:'Japanese',ko:'Korean'};
+    var seen={},out=[];
+    GROUPS.forEach(function(g){
+      g.code.split(',').forEach(function(code){
+        code=code.trim();
+        if(code&&!seen[code]){seen[code]=1;out.push({code:code,name:names[code]||code})}
+      });
+    });
+    return out;
+  }
+  var LANGS=buildLangCatalog();
+  var state={selected:['US'],mode:'general',tags:{'子类型 Subgenre':['黑色喜剧']},overrides:{},editing:null,draft:null,langCustom:false,langSelected:[]};
   var $=function(s){return document.querySelector(s)};
   var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
 
@@ -650,19 +687,45 @@
       btn.addEventListener('click',function(){
         var id=btn.dataset.id,i=state.selected.indexOf(id);
         if(i>-1)state.selected.splice(i,1);else state.selected.push(id);
-        renderGroups();renderCustomRows();updateStats();
+        renderGroups();renderCustomRows();updateStats();updateLangSummary();
       });
     });
   }
 
   function selectedGroups(){return GROUPS.filter(function(g){return state.selected.indexOf(g.id)>-1})}
 
+  function autoLangCodes(){
+    var seen={},codes=[];
+    selectedGroups().forEach(function(g){
+      g.code.split(',').forEach(function(c){c=c.trim();if(c&&!seen[c]){seen[c]=1;codes.push(c)}});
+    });
+    return codes;
+  }
+  function activeLangCodes(){return state.langCustom?state.langSelected:autoLangCodes()}
+  function langLabel(code){
+    var hit=LANGS.filter(function(x){return x.code===code})[0];
+    return (hit?hit.name:code)+' ('+code+')';
+  }
   function updateLangSummary(){
-    var gs=selectedGroups();
-    $('#selectedCount').textContent=gs.length;
-    if(!gs.length){$('#langSummary').innerHTML='<span style="color:var(--muted)">未选择分组</span>';return}
-    var langs=gs.map(function(g){return g.lang+' ('+g.code+')'});
-    $('#langSummary').innerHTML='<i></i>'+esc(langs.slice(0,3).join('、'))+(langs.length>3?' 等 '+langs.length+' 种':'');
+    $('#selectedCount').textContent=selectedGroups().length;
+    var codes=activeLangCodes();
+    if(!codes.length){$('#langSummary').innerHTML='<span style="color:var(--muted)">'+(state.langCustom?'未选择语言':'未选择分组')+'</span>';return}
+    var labels=codes.map(langLabel);
+    $('#langSummary').innerHTML='<i></i>'+esc(labels.slice(0,3).join('、'))+(labels.length>3?' 等 '+labels.length+' 种':'')+'<span class="edit-mark">'+(state.langCustom?'自定义':'选择')+'</span>';
+  }
+  function openLangModal(){
+    $('#langCustom').checked=state.langCustom;
+    renderLangOptions();
+    openOverlay('langModal');
+  }
+  function renderLangOptions(){
+    var custom=$('#langCustom').checked;
+    var chosen=custom?(state.langSelected.slice()):autoLangCodes();
+    $('#langModeHint').textContent=custom?'当前：自定义语言，可手动勾选用于本地化匹配的语言':'当前：按所选分组自动带出（参考映射表）';
+    $('#langOptions').classList.toggle('is-auto',!custom);
+    $('#langOptions').innerHTML=LANGS.map(function(l){
+      return '<label class="lang-opt"><input type="checkbox" value="'+l.code+'" '+(chosen.indexOf(l.code)>-1?'checked':'')+'>'+esc(l.name)+' ('+l.code+')</label>';
+    }).join('');
   }
 
   function renderTags(){
@@ -789,7 +852,7 @@
     state.editing=id;
     var g=GROUPS.filter(function(x){return x.id===id})[0],o=overrideOf(id)||{};
     state.draft={catInherit:!(o.cat&&o.cat.length),cats:(o.cat||[]).slice(),audit:(o.audit||[]).slice(),
-      threshold:o.threshold||'',matchInherit:!(o.matchModes&&o.matchModes.length),matchModes:(o.matchModes||[]).slice(),
+      threshold:(o.threshold!=null&&o.threshold!=='')?o.threshold:currentThreshold(),matchInherit:!(o.matchModes&&o.matchModes.length),matchModes:(o.matchModes||[]).slice(),
       dims:(o.dims||[]).slice(),tagKeys:(o.tagKeys||[]).slice()};
     $('#editGroupHint').textContent='分组：'+g.label+' · 默认官方语言：'+g.lang+'（'+g.code+'）。留空项自动跟随通用规则。';
     $('#editCatInherit').checked=state.draft.catInherit;
@@ -849,6 +912,17 @@
   })});
   $('#editTagSearch').addEventListener('input',renderEditTags);
   $('#btnMapping').addEventListener('click',function(){openOverlay('mappingModal')});
+  $('#langSummary').addEventListener('click',openLangModal);
+  $('#langCustom').addEventListener('change',renderLangOptions);
+  $('#btnLangSave').addEventListener('click',function(){
+    var custom=$('#langCustom').checked;
+    var picked=$$('#langOptions input:checked').map(function(c){return c.value});
+    if(custom&&!picked.length){toast('请至少勾选一种语言，或关闭「自定义语言」按分组自动带出');return}
+    state.langCustom=custom;
+    state.langSelected=custom?picked:[];
+    closeOverlay('langModal');updateLangSummary();
+    toast(custom?'已应用自定义默认官方语言（未提交）':'默认官方语言已恢复为按分组自动带出');
+  });
   $('#btnLog').addEventListener('click',function(){openOverlay('changeDrawer')});
   $('#btnHelp').addEventListener('click',function(){openOverlay('changeDrawer')});
   function openGenerate(){
